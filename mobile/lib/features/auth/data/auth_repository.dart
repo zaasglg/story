@@ -1,16 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/token_storage.dart';
+import '../../../core/storage/account_scope.dart';
 import '../domain/auth_user.dart';
 
 abstract interface class AuthRepository {
   Future<AuthUser?> restoreSession();
-  Future<void> requestOtp(String phone);
-  Future<AuthUser> verifyOtp({
+  Future<AuthUser> login({
     required String phone,
-    required String code,
+    required String password,
     required String deviceName,
   });
   Future<void> logout();
@@ -24,34 +25,35 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> restoreSession() async {
+    // An unavailable browser store must still allow a fresh sign-in.
     try {
       if (await _storage.read() == null) return null;
+    } catch (_) {
+      return null;
+    }
+    try {
       final response = await _client.dio.get<Map<String, dynamic>>('/me');
       return AuthUser.fromJson(response.data!);
-    } catch (_) {
-      try {
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 ||
+          error.response?.statusCode == 403) {
         await _storage.clear();
-      } catch (_) {
-        // Storage may itself be unavailable; still allow a fresh login.
+        return null;
       }
-      return null;
+      // Connection failures do not revoke a valid session. Allow startup retry.
+      rethrow;
     }
   }
 
   @override
-  Future<void> requestOtp(String phone) async {
-    await _client.dio.post<void>('/auth/request-otp', data: {'phone': phone});
-  }
-
-  @override
-  Future<AuthUser> verifyOtp({
+  Future<AuthUser> login({
     required String phone,
-    required String code,
+    required String password,
     required String deviceName,
   }) async {
     final response = await _client.dio.post<Map<String, dynamic>>(
-      '/auth/verify-otp',
-      data: {'phone': phone, 'code': code, 'device_name': deviceName},
+      '/auth/login',
+      data: {'phone': phone, 'password': password, 'device_name': deviceName},
     );
     final data = response.data!;
     await _storage.write(
@@ -82,10 +84,13 @@ final tokenStorageProvider = Provider<TokenStorage>(
 );
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient(
+  final client = ApiClient(
     baseUrl: AppConfig.apiBaseUrl,
     tokenStorage: ref.watch(tokenStorageProvider),
+    accountScope: () => ref.mounted ? ref.read(accountScopeProvider) : -1,
   );
+  ref.onDispose(client.dispose);
+  return client;
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

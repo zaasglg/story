@@ -16,6 +16,7 @@ from backend.authorization.permissions import Permission
 from backend.core.time import ensure_utc, utc_now
 from backend.identity.dependencies import CurrentUser
 from backend.identity.models import AccountStatus, EmployeeProfile, User, UserRole
+from backend.operations.absences import KINDS, absence_map, absence_on, absence_read
 from backend.operations.models import AttendanceRecord, AttendanceStatus, WorkSchedule
 from backend.workforce.models import Brigade, WorkerAssignment, WorkObject
 
@@ -128,6 +129,7 @@ async def master_summary(
     attendance_by_worker = {}
     for row in attendance:
         attendance_by_worker.setdefault(row.worker_user_id, []).append(row)
+    absences = await absence_map(session, min(dates), max(dates), worker_ids) if dates else {}
     items = []
     for assignment in assignments:
         worker_id = assignment.worker_user_id
@@ -163,8 +165,11 @@ async def master_summary(
         elif plan:
             zone = ZoneInfo(plan.work_object.city.timezone)
         data = attendance_read(item, scans, zone.key, now=now) if item else {}
+        leave = absence_on(absences, worker_id, day)
         if item and item.check_in:
             state = "FINISHED" if item.check_out else "WORKING"
+        elif leave:
+            state = leave.kind
         elif item and item.status == AttendanceStatus.EXCUSED:
             state = "EXCUSED"
         elif item and item.status == AttendanceStatus.ABSENT:
@@ -185,6 +190,7 @@ async def master_summary(
                 "photo_url": profiles[worker_id].photo_url,
                 "work_date": day,
                 "state": state,
+                "absence": absence_read(leave) if leave else None,
                 "scheduled": plan is not None,
                 "shift_start": plan.shift_start if plan else None,
                 "shift_end": plan.shift_end if plan else None,
@@ -209,7 +215,15 @@ async def master_summary(
     items.sort(key=lambda row: (row["worker_name"].casefold(), str(row["worker_user_id"])))
     counts = {
         state: sum(row["state"] == state for row in items)
-        for state in ("WORKING", "FINISHED", "ABSENT", "NOT_ARRIVED", "EXCUSED", "UNSCHEDULED")
+        for state in (
+            "WORKING",
+            "FINISHED",
+            "ABSENT",
+            "NOT_ARRIVED",
+            "EXCUSED",
+            "UNSCHEDULED",
+            *KINDS,
+        )
     }
     return {
         "server_time": now,
@@ -217,6 +231,7 @@ async def master_summary(
         "counts": counts,
         "scheduled": sum(row["scheduled"] for row in items),
         "arrived": counts["WORKING"] + counts["FINISHED"],
+        "on_leave": sum(counts[kind] for kind in KINDS),
         "worked_minutes": sum(row["worked_minutes"] for row in items),
         "hours": sum((row["hours"] for row in items), Decimal(0)),
         "items": items[offset : offset + limit],

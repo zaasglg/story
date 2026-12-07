@@ -9,6 +9,7 @@ from sqlalchemy import text
 from backend.access.attendance_views import router as attendance_views_router
 from backend.access.live import router as attendance_live_router
 from backend.access.master_dashboard import router as master_dashboard_router
+from backend.access.own_checkout import router as own_checkout_router
 from backend.access.permits import router as permits_router
 from backend.access.routes import router as access_router
 from backend.access.shifts import router as shifts_router
@@ -35,6 +36,7 @@ from backend.identity.service import AuthService
 from backend.management.catalog import router as catalog_router
 from backend.management.dashboard import router as admin_dashboard_router
 from backend.notes import router as notes_router
+from backend.operations.absences import router as absences_router
 from backend.operations.dashboard import router as dashboard_router
 from backend.operations.object_calendar import router as object_calendar_router
 from backend.operations.production import router as production_router
@@ -115,8 +117,10 @@ def create_app(
     app.include_router(personal_banks_router, prefix=app_settings.api_prefix)
     app.include_router(master_dashboard_router, prefix=app_settings.api_prefix)
     app.include_router(attendance_views_router, prefix=app_settings.api_prefix)
+    app.include_router(absences_router, prefix=app_settings.api_prefix)
     app.include_router(attendance_live_router, prefix=app_settings.api_prefix)
     app.include_router(shifts_router, prefix=app_settings.api_prefix)
+    app.include_router(own_checkout_router, prefix=app_settings.api_prefix)
     app.include_router(access_router, prefix=app_settings.api_prefix)
     app.include_router(object_files_router, prefix=app_settings.api_prefix)
     app.include_router(receipts_router, prefix=app_settings.api_prefix)

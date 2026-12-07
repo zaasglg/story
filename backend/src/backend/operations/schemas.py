@@ -81,6 +81,7 @@ class ScheduleUpdate(UpdateModel):
 
 
 class ScheduleRead(ScheduleCreate):
+    absence_kind: str | None = None
     id: UUID
     worker_name: str
     brigade_name: str

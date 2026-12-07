@@ -9,7 +9,9 @@ class Permission(StrEnum):
     WORKER_READ_ALL = "worker:read:all"
     WORKER_MANAGE = "worker:manage"
     SHIFT_SCAN = "shift:scan"
+    SHIFT_CLOSE_OWN = "shift:close:own"
     TEAM_READ = "team:read"
+    PASS_READ_OWN = "pass:read:own"
     WORKDAY_READ_OWN = "workday:read:own"
     WORKDAY_READ_TEAM = "workday:read:team"
     WORKDAY_READ_ALL = "workday:read:all"
@@ -46,8 +48,10 @@ ROLE_PERMISSIONS: dict[UserRole, frozenset[Permission]] = {
     UserRole.WORKER: frozenset(
         {
             Permission.PROFILE_READ_OWN,
+            Permission.PASS_READ_OWN,
             Permission.WORKER_PUBLIC_READ,
             Permission.WORKDAY_READ_OWN,
+            Permission.SHIFT_CLOSE_OWN,
             Permission.EQUIPMENT_READ_OWN,
             Permission.WORKER_BANK_READ_OWN,
             Permission.AUDIT_READ_OWN,
@@ -58,6 +62,7 @@ ROLE_PERMISSIONS: dict[UserRole, frozenset[Permission]] = {
     UserRole.MASTER: frozenset(
         {
             Permission.PROFILE_READ_OWN,
+            Permission.PASS_READ_OWN,
             Permission.WORKER_PUBLIC_READ,
             Permission.TEAM_READ,
             Permission.SHIFT_SCAN,

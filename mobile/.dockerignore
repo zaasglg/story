@@ -6,3 +6,9 @@ coverage
 android/.gradle
 ios/Pods
 *.iml
+android/key.properties
+**/*.jks
+**/*.keystore
+**/*.p8
+**/*.p12
+.secrets

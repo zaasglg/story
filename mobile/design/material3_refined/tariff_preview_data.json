@@ -1,0 +1,3 @@
+[{"id":"5b20374a-3f5b-5887-9424-336d6f6031dd","object_id":"5804e518-a7c5-5f2e-bc1a-8f5e95eaf0e7","object_name":"ЖК Северный","rate_per_m3":450.00,"currency":"RUB","effective_from":"2026-10-01","effective_to":null}, 
+ {"id":"8f7e3734-6d28-56f9-8708-755c5df1f289","object_id":"dceef6f9-6a39-51a4-b44c-afc99cd20e20","object_name":"Склад Восточный","rate_per_m3":525.00,"currency":"RUB","effective_from":"2026-10-01","effective_to":null}, 
+ {"id":"2643b329-63f9-57bf-82e1-7c705b7f93c6","object_id":"743ca401-e317-5798-af62-4294117764ff","object_name":"Бизнес-центр Центральный","rate_per_m3":600.00,"currency":"RUB","effective_from":"2026-10-01","effective_to":null}]

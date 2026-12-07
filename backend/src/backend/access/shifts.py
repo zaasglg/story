@@ -92,7 +92,16 @@ async def scan_shift(
             raise ApiError(403, "shift_team_denied", "Worker is outside your brigade")
         if details["status"] != "ACTIVE":
             raise ApiError(403, "shift_access_blocked", "Work authorization is required")
+        from backend.operations.absences import absence_map, absence_on
+
         city = await session.get(City, assignment.work_object.city_id)
+        day = now.astimezone(ZoneInfo(city.timezone if city else "Europe/Moscow")).date()
+        if absence_on(
+            await absence_map(session, day, day, [token.worker_user_id]), token.worker_user_id, day
+        ):
+            raise ApiError(
+                409, "employee_on_leave", "Employee has an approved absence on this date"
+            )
         context = dict(
             object_id=assignment.object_id,
             brigade_id=assignment.brigade_id,

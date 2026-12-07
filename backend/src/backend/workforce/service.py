@@ -1,12 +1,17 @@
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from backend.access.models import WorkAuthorization
 from backend.core.crypto import PiiCipher
 from backend.core.errors import ApiError
+from backend.core.time import utc_now
 from backend.identity.models import EmployeeProfile, User, UserRole
+from backend.operations.absences import absence_map, absence_on
+from backend.workforce.identity_details import read_identity
 from backend.workforce.models import (
     City,
     EmployeePrivateData,
@@ -29,6 +34,10 @@ async def require_city(session: AsyncSession, city_id: UUID) -> City:
 
 async def require_worker(session: AsyncSession, worker_id: UUID) -> User:
     return await _require_employee(session, worker_id, (UserRole.WORKER,))
+
+
+async def require_pass_owner(session: AsyncSession, user_id: UUID) -> User:
+    return await _require_employee(session, user_id, (UserRole.WORKER, UserRole.MASTER))
 
 
 async def require_salary_account_owner(session: AsyncSession, worker_id: UUID) -> User:
@@ -76,7 +85,11 @@ async def public_projection(session: AsyncSession, worker: User) -> WorkerPublic
     profile = worker.profile
     assert profile is not None
     assignment = await active_assignment(session, worker.id)
+    city = await session.get(City, profile.city_id) if profile.city_id else None
+    today = utc_now().astimezone(ZoneInfo(city.timezone if city else "Europe/Moscow")).date()
+    leave = absence_on(await absence_map(session, today, today, [worker.id]), worker.id, today)
     return WorkerPublicRead(
+        work_status=leave.kind if leave else None,
         id=worker.id,
         full_name=profile.full_name,
         position=profile.position,
@@ -100,11 +113,34 @@ def assignment_projection(assignment: WorkerAssignment | None) -> AssignmentRead
     )
 
 
+async def active_work_authorization(
+    session: AsyncSession, worker: User
+) -> WorkAuthorization | None:
+    profile = worker.profile
+    assert profile is not None
+    city = await session.get(City, profile.city_id) if profile.city_id else None
+    today = utc_now().astimezone(ZoneInfo(city.timezone if city else "Europe/Moscow")).date()
+    return await session.scalar(
+        select(WorkAuthorization)
+        .where(
+            WorkAuthorization.worker_user_id == worker.id,
+            WorkAuthorization.revoked_at.is_(None),
+            WorkAuthorization.valid_from <= today,
+            WorkAuthorization.valid_until >= today,
+        )
+        .order_by(WorkAuthorization.valid_until.desc(), WorkAuthorization.created_at.desc())
+        .limit(1)
+    )
+
+
 async def team_projection(session: AsyncSession, worker: User) -> WorkerTeamRead:
     profile = worker.profile
     assert profile is not None
     assignment = await active_assignment(session, worker.id)
+    authorization = await active_work_authorization(session, worker)
     return WorkerTeamRead(
+        valid_from=authorization.valid_from if authorization else None,
+        valid_until=authorization.valid_until if authorization else None,
         **(await public_projection(session, worker)).model_dump(),
         employee_id=profile.employee_id,
         assignment=assignment_projection(assignment),
@@ -131,6 +167,7 @@ async def private_projection(
         status=worker.status,
         hire_date=profile.hire_date,
         passport_number=passport,
+        **read_identity(private, cipher),
     )
 
 

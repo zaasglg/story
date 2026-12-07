@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/localization/localized_widgets.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -28,18 +32,18 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Телефон қолданбасын ашу?'),
-        content: const Text(
+        title: const AppText('Телефон қолданбасын ашу?'),
+        content: const AppText(
           '112 нөмірі телефон қолданбасында ашылады. Бұл әрекет автоматты түрде қоңырау шалмайды; қоңырауды телефон қолданбасында растаңыз.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Бас тарту'),
+            child: const AppText('Бас тарту'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Телефонды ашу'),
+            child: const AppText('Телефонды ашу'),
           ),
         ],
       ),
@@ -58,31 +62,31 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Шұғыл байланыс')),
+    appBar: AppBar(title: const AppText('Шұғыл байланыс')),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Icon(Icons.emergency_outlined, size: 48),
+        const Icon(LucideIcons.siren, size: 48),
         const SizedBox(height: 20),
-        Text(
+        AppText(
           '112',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.displayLarge,
         ),
         const SizedBox(height: 16),
-        const Text(
+        const AppText(
           'Шұғыл қызмет нөмірі. Қолданба хабарлама жібермейді және орналасқан жеріңізді жинамайды.',
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 28),
         FilledButton.icon(
           onPressed: _opening ? null : _open,
-          icon: const Icon(Icons.phone_outlined),
-          label: const Text('112 нөмірін ашу'),
+          icon: const Icon(LucideIcons.phone),
+          label: const AppText('112 нөмірін ашу'),
         ),
         if (_failed) ...[
           const SizedBox(height: 20),
-          const Text(
+          const AppText(
             'Телефон қолданбасын ашу мүмкін болмады. Нөмірді көшіріп, телефоннан өзіңіз теріңіз.',
           ),
         ],
@@ -92,12 +96,12 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
             await Clipboard.setData(const ClipboardData(text: '112'));
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('112 нөмірі көшірілді')),
+                const SnackBar(content: AppText('112 нөмірі көшірілді')),
               );
             }
           },
-          icon: const Icon(Icons.copy_outlined),
-          label: const Text('Нөмірді көшіру'),
+          icon: const Icon(LucideIcons.copy),
+          label: const AppText('Нөмірді көшіру'),
         ),
       ],
     ),

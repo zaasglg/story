@@ -13,6 +13,7 @@ from backend.access.models import RatingEvent
 from backend.audit.service import add_audit_event
 from backend.core.time import ensure_utc, utc_now
 from backend.identity.models import EmployeeProfile, User
+from backend.operations.absences import absence_map, absence_on
 from backend.operations.models import (
     AttendanceRecord,
     AttendanceStatus,
@@ -129,7 +130,11 @@ async def sync_attendance_rating(
             .order_by(AttendanceRecord.work_date)
         )
     ).all()
-    desired = desired_attendance_events(rows)
+    absences = await absence_map(session, datetime.min.date(), today, [worker_id])
+    rating_rows = [
+        row for row in rows if row.check_in or not absence_on(absences, worker_id, row.work_date)
+    ]
+    desired = desired_attendance_events(rating_rows)
     schedules = list(
         (
             await session.scalars(
@@ -155,6 +160,10 @@ async def sync_attendance_rating(
         calendar = {row.work_date: row for row in schedules}
         day, last, consecutive = schedules[0].work_date, schedules[-1].work_date, 0
         while day <= last:
+            if absence_on(absences, worker_id, day):
+                consecutive = 0
+                day += timedelta(days=1)
+                continue
             schedule, attendance = calendar.get(day), by_day.get(day)
             exception = (
                 await session.scalar(

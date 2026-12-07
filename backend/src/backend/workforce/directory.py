@@ -51,7 +51,7 @@ async def card(session, worker):
         .order_by(AttendanceRecord.work_date.desc())
         .limit(1)
     )
-    work_status = "OFF_DUTY"
+    work_status = public.get("work_status") or "OFF_DUTY"
     if attendance and attendance.check_in and not attendance.check_out:
         work_status = "WORKING"
     if worker.status.value != "ACTIVE":

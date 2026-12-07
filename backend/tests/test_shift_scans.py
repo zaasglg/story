@@ -201,7 +201,8 @@ async def test_auto_scan_cooldown_history_snapshots_and_summary(context: AppCont
     from backend.workforce.models import Brigade, WorkObject
 
     admin, worker, master, worker_id, _ = await setup_shift(context)
-    clock = utc_now() + timedelta(seconds=2)
+    # Keep the eight-hour shift within one local work date at any test run time.
+    clock = utc_now().replace(hour=8, minute=0, second=0, microsecond=0)
     monkeypatch.setattr(shifts, "utc_now", lambda: clock)
     monkeypatch.setattr(pass_routes, "utc_now", lambda: clock)
     monkeypatch.setattr(attendance_views, "utc_now", lambda: clock)
@@ -336,3 +337,32 @@ async def test_summary_absence_only_for_scheduled_workers_after_shift_end(
         params={**params, "object_id": str(UUID(int=0))},
     )
     assert empty.json()["total"] == 0
+
+
+async def test_admin_day_sheet_includes_employees_without_shifts(context: AppContext):
+    admin = auth(await login(context, UserRole.ADMIN))
+    async with context.database.session_factory() as session:
+        worker = await session.scalar(select(User).where(User.role == UserRole.WORKER))
+        worker_id = str(worker.id)
+        master = await session.scalar(select(User).where(User.role == UserRole.MASTER))
+        master_id = str(master.id)
+    response = await context.client.get(
+        "/api/v1/admin/attendance-summary",
+        headers=admin,
+        params={"work_date": "2026-01-01"},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert {row["worker_user_id"] for row in data["items"]} == {worker_id, master_id}
+    assert data["total"] == 2
+    assert data["arrived"] == 0
+    assert all(row["check_in"] is None for row in data["items"])
+    assert data["scheduled"] == 0
+    filtered = await context.client.get(
+        "/api/v1/admin/attendance-summary",
+        headers=admin,
+        params={"work_date": "2026-01-01", "q": "Worker User", "limit": 1},
+    )
+    assert filtered.status_code == 200
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["worker_user_id"] == worker_id

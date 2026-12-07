@@ -1,4 +1,4 @@
-"""Read-only attendance history and a schedule-based administrative day sheet."""
+"""Read-only attendance history and an employee-based administrative day sheet."""
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -16,7 +16,8 @@ from backend.authorization.dependencies import require_permission
 from backend.authorization.permissions import Permission
 from backend.core.time import ensure_utc, utc_now
 from backend.identity.dependencies import CurrentUser
-from backend.identity.models import EmployeeProfile
+from backend.identity.models import EmployeeProfile, User, UserRole
+from backend.operations.absences import KINDS, absence_map, absence_on, absence_read
 from backend.operations.models import AttendanceRecord, AttendanceStatus, WorkSchedule
 from backend.workforce.models import City, WorkObject
 
@@ -112,8 +113,21 @@ async def own_history(
         )
         or "Europe/Moscow"
     )
+    absences = await absence_map(
+        session,
+        min((row.work_date for row in rows), default=utc_now().date()),
+        max((row.work_date for row in rows), default=utc_now().date()),
+        [actor.id],
+    )
+    items = []
+    for row in rows:
+        data = attendance_read(row, events.get(row.id, []), timezone)
+        leave = absence_on(absences, actor.id, row.work_date)
+        if leave and not row.check_in:
+            data["state"] = leave.kind
+        items.append(data)
     return {
-        "items": [attendance_read(row, events.get(row.id, []), timezone) for row in rows],
+        "items": items,
         "total": total,
     }
 
@@ -155,7 +169,20 @@ async def attendance_summary(
     events = await events_for(session, [row.id for row in attendance])
     by_worker = {row.worker_user_id: row for row in attendance}
     plans = {row.worker_user_id: row for row in schedules}
-    worker_ids = set(by_worker) | set(plans)
+    directory_profiles = list(
+        (
+            await session.scalars(
+                select(EmployeeProfile)
+                .join(User, User.id == EmployeeProfile.user_id)
+                .where(
+                    User.role.in_((UserRole.WORKER, UserRole.MASTER)),
+                    User.archived_at.is_(None),
+                    EmployeeProfile.archived_at.is_(None),
+                )
+            )
+        ).all()
+    )
+    worker_ids = set(by_worker) | set(plans) | {row.user_id for row in directory_profiles}
     names = dict(
         (
             await session.execute(
@@ -173,6 +200,7 @@ async def attendance_summary(
             )
         ).all()
     }
+    absences = await absence_map(session, day, day, worker_ids)
     city_names = dict((await session.execute(select(City.id, City.name))).all())
     items = []
     for worker_id in worker_ids:
@@ -180,7 +208,16 @@ async def attendance_summary(
         scans = events.get(item.id, []) if item else []
         context = scans[0] if scans else None
         item_object = context.object_id if context else plan.object_id if plan else None
-        item_city = context.city_id if context else plan.work_object.city_id if plan else None
+        profile = profiles.get(worker_id)
+        item_city = (
+            context.city_id
+            if context
+            else plan.work_object.city_id
+            if plan
+            else profile.city_id
+            if profile
+            else None
+        )
         if object_id is not None and object_id != item_object:
             continue
         if city_id is not None and city_id != item_city:
@@ -206,8 +243,11 @@ async def attendance_summary(
                 "events": [],
             }
         )
+        leave = absence_on(absences, worker_id, day)
         if item and item.check_in:
             state = "FINISHED" if item.check_out else "WORKING"
+        elif leave:
+            state = leave.kind
         elif item and item.status == AttendanceStatus.EXCUSED:
             state = "EXCUSED"
         elif item and item.status == AttendanceStatus.ABSENT:
@@ -223,6 +263,7 @@ async def attendance_summary(
             {
                 **data,
                 "state": state,
+                "absence": absence_read(leave) if leave else None,
                 "worker_name": context.worker_name if context else names.get(worker_id, "—"),
                 "object_id": item_object,
                 "city_id": item_city,
@@ -248,7 +289,15 @@ async def attendance_summary(
     items.sort(key=lambda row: (row["worker_name"].casefold(), str(row["worker_user_id"])))
     counts = {
         state: sum(row["state"] == state for row in items)
-        for state in ("WORKING", "FINISHED", "ABSENT", "NOT_ARRIVED", "EXCUSED", "UNSCHEDULED")
+        for state in (
+            "WORKING",
+            "FINISHED",
+            "ABSENT",
+            "NOT_ARRIVED",
+            "EXCUSED",
+            "UNSCHEDULED",
+            *KINDS,
+        )
     }
     return {
         "work_date": day,
@@ -256,6 +305,7 @@ async def attendance_summary(
         "total": len(items),
         "counts": counts,
         "arrived": counts["WORKING"] + counts["FINISHED"],
+        "on_leave": sum(counts[kind] for kind in KINDS),
         "scheduled": sum(row["scheduled"] for row in items),
         "worked_minutes": sum(row["worked_minutes"] for row in items),
         "hours": sum((row["hours"] for row in items), Decimal(0)),

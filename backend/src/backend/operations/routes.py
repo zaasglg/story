@@ -446,9 +446,19 @@ async def schedule_projection(session: AsyncSession, item: WorkSchedule) -> Sche
             ObjectCalendarDay.archived_at.is_(None),
         )
     )
+    from backend.operations.absences import absence_map, absence_on
+
+    leave = absence_on(
+        await absence_map(session, item.work_date, item.work_date, [item.worker_user_id]),
+        item.worker_user_id,
+        item.work_date,
+    )
     return ScheduleRead(
+        absence_kind=leave.kind if leave else None,
         approved=item.approved,
-        is_working_day=item.is_working_day and (exception is None or exception.is_working_day),
+        is_working_day=leave is None
+        and item.is_working_day
+        and (exception is None or exception.is_working_day),
         id=item.id,
         worker_user_id=item.worker_user_id,
         worker_name=await worker_name(session, item.worker_user_id),
@@ -630,6 +640,10 @@ async def create_attendance(
 ) -> AttendanceRead:
     await require_worker(session, payload.worker_user_id)
     await session.scalar(select(User).where(User.id == payload.worker_user_id).with_for_update())
+    if payload.check_in:
+        from backend.operations.absences import require_no_absence
+
+        await require_no_absence(session, payload.worker_user_id, payload.work_date)
     now = utc_now()
     item = AttendanceRecord(
         **payload.model_dump(),
@@ -666,6 +680,12 @@ async def update_attendance(
     values = payload.model_dump(exclude_unset=True)
     check_in = values.get("check_in", item.check_in)
     check_out = values.get("check_out", item.check_out)
+    if check_in:
+        from backend.operations.absences import require_no_absence
+
+        await require_no_absence(
+            session, item.worker_user_id, values.get("work_date", item.work_date)
+        )
     if check_in and check_out and ensure_utc(check_out) <= ensure_utc(check_in):
         raise ApiError(422, "invalid_attendance_time", "Check-out must be after check-in")
     for field, value in values.items():

@@ -47,7 +47,8 @@ def add_audit_event(
 # Explicit whitelist: audit may show financial changes, never credentials, PII
 # documents, account details or private chat bodies.
 SAFE_FIELDS = frozenset(
-    """id full_name employee_id city city_id object_id brigade_id worker_user_id
+    """kind date_from date_to
+id full_name employee_id city city_id object_id brigade_id worker_user_id
 master_user_id status role archived_at effective_from effective_to name address timezone
 latitude longitude work_date check_in check_out hours m3 rate_per_m3 daily_earnings currency
 amount old_amount new_amount expected_amount expected_revision period type category comment

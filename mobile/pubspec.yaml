@@ -19,7 +19,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.10.4
+  sdk: ^3.13.0
+  flutter: '>=3.47.9'
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -30,15 +31,34 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
-  cupertino_icons: ^1.0.8
+  material_ui: ^1.9.0
+  cupertino_ui: ^1.0.0
+
+  lucide_icons_flutter: ^4.0.1
+  image_picker: ^1.2.3
   dio: ^5.9.0
   flutter_riverpod: ^3.0.3
   flutter_secure_storage: ^10.0.0
   go_router: ^17.0.0
   url_launcher: ^6.3.2
+  mobile_scanner: ^7.4.2
+  firebase_core: ^4.11.0
+  firebase_messaging: ^16.4.0
+  web_socket_channel: ^3.0.3
+  file_picker: ^13.3.0
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
+  record: ^7.1.2
+  audioplayers: ^6.8.1
+  path_provider: ^2.1.6
+  cross_file: ^0.3.5+5
+  web: ^1.1.2
 
 dev_dependencies:
+  image_picker_platform_interface: ^2.11.1
   flutter_test:
     sdk: flutter
 
@@ -53,12 +73,55 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+  analyzer: any
 flutter:
+  # Keep the existing native dependency setup while upgrading the Flutter SDK.
+  config:
+    enable-swift-package-manager: false
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 200
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 800
+    - family: RobotoFlex
+      fonts:
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 100
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 200
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 800
+        - asset: assets/fonts/roboto_flex/RobotoFlex-Variable.ttf
+          weight: 900
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -79,11 +142,43 @@ flutter:
   # fonts:
   #   - family: Schyler
   #     fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 200
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 800
   #       - asset: fonts/Schyler-Regular.ttf
   #       - asset: fonts/Schyler-Italic.ttf
   #         style: italic
   #   - family: Trajan Pro
   #     fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 200
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+          weight: 800
   #       - asset: fonts/TrajanPro.ttf
   #       - asset: fonts/TrajanPro_Bold.ttf
   #         weight: 700

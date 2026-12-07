@@ -17,6 +17,7 @@ from backend.authorization.permissions import Permission
 from backend.core.time import ensure_utc, utc_now
 from backend.identity.dependencies import CurrentUser
 from backend.identity.models import AccountStatus, EmployeeProfile, User, UserRole
+from backend.operations.absences import absence_map, absence_on
 from backend.operations.models import (
     AttendanceRecord,
     AttendanceStatus,
@@ -61,6 +62,9 @@ async def build_operational_dashboard(session: Session, days: int) -> dict:
             "absent": 0,
             "waiting": 0,
             "excused": 0,
+            "vacation": 0,
+            "sick_leave": 0,
+            "day_off": 0,
             "worked_minutes": 0,
             "approved_volume_m3": Decimal(0),
         }
@@ -93,6 +97,7 @@ async def build_operational_dashboard(session: Session, days: int) -> dict:
     events = await events_for(session, [row.id for row in attendance])
     plans = {(row.worker_user_id, row.work_date): row for row in schedules}
     records = {(row.worker_user_id, row.work_date): row for row in attendance}
+    absences = await absence_map(session, start, end)
     workers_by_day = {day: set() for day in daily}
     objects = {}
     corrections = 0
@@ -134,6 +139,8 @@ async def build_operational_dashboard(session: Session, days: int) -> dict:
             minutes = int(seconds // 60)
             day["worked_minutes"] += minutes
             obj["worked_minutes"] += minutes
+        elif absence_on(absences, row.worker_user_id, row.work_date):
+            pass
         elif row.status == AttendanceStatus.EXCUSED:
             day["excused"] += 1
         elif row.status == AttendanceStatus.ABSENT:
@@ -143,6 +150,8 @@ async def build_operational_dashboard(session: Session, days: int) -> dict:
         workers_by_day[plan.work_date].add(plan.worker_user_id)
         day["scheduled"] += 1
         row = records.get((plan.worker_user_id, plan.work_date))
+        if absence_on(absences, plan.worker_user_id, plan.work_date) and not (row and row.check_in):
+            continue
         if row and (
             row.check_in or row.status in (AttendanceStatus.ABSENT, AttendanceStatus.EXCUSED)
         ):
@@ -176,6 +185,13 @@ async def build_operational_dashboard(session: Session, days: int) -> dict:
         daily[day]["approved_volume_m3"] += volume
         object_row(object_id, names.get(object_id))["approved_volume_m3"] += volume
     for date, day in daily.items():
+        for worker_id in absences:
+            leave = absence_on(absences, worker_id, date)
+            recorded = records.get((worker_id, date))
+            if leave and not (recorded and recorded.check_in):
+                workers_by_day[date].add(worker_id)
+                day[leave.kind.lower()] += 1
+                day["excused"] += 1
         day["total"] = len(workers_by_day[date])
         day["unmarked"] = day["total"] - sum(
             day[k] for k in ("working", "finished", "absent", "waiting", "excused")

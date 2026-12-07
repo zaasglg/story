@@ -19,6 +19,8 @@ from backend.identity.dependencies import CurrentUser, get_app_settings, get_db_
 from backend.identity.models import AccountStatus, EmployeeProfile, User, UserRole
 from backend.identity.phone import normalize_phone
 from backend.identity.security import hash_password
+from backend.workforce.employee_numbers import assign_employee_number
+from backend.workforce.identity_details import save_identity
 from backend.workforce.models import (
     Brigade,
     ChangeRequestStatus,
@@ -454,6 +456,7 @@ async def create_worker(
     settings: SettingsDep,
     current: Annotated[CurrentUser, Depends(require_permission(Permission.WORKER_MANAGE))],
 ) -> WorkerPrivateRead:
+    employee_id = await assign_employee_number(session, payload.employee_id)
     city = await require_city(session, payload.city_id) if payload.city_id else None
     now = utc_now()
     worker = User(
@@ -471,7 +474,7 @@ async def create_worker(
             user_id=worker.id,
             full_name=payload.full_name,
             position=payload.position,
-            employee_id=payload.employee_id,
+            employee_id=employee_id,
             city=city.name if city else None,
             city_id=payload.city_id,
             photo_url=payload.photo_url,
@@ -489,6 +492,12 @@ async def create_worker(
                     updated_at=now,
                 )
             )
+        await save_identity(
+            session,
+            worker.id,
+            payload.model_dump(mode="json", exclude_unset=True),
+            PiiCipher(settings.pii_encryption_key.get_secret_value()),
+        )
         await session.flush()
     except IntegrityError as exc:
         await session.rollback()
@@ -500,7 +509,7 @@ async def create_worker(
         "WORKER_CREATED",
         "worker",
         worker.id,
-        new_value={"employee_id": payload.employee_id},
+        new_value={"employee_id": employee_id},
     )
     await session.commit()
     return await private_projection(
@@ -554,6 +563,12 @@ async def update_worker(
                     user_id=worker.id, passport_encrypted=encrypted, updated_at=utc_now()
                 )
             )
+    await save_identity(
+        session,
+        worker.id,
+        payload.model_dump(mode="json", exclude_unset=True),
+        PiiCipher(settings.pii_encryption_key.get_secret_value()),
+    )
     profile.updated_at = worker.updated_at = utc_now()
     audit(
         request,

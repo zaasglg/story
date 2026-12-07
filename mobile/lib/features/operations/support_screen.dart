@@ -1,6 +1,10 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/localization/localized_widgets.dart';
+
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/data/auth_repository.dart';
@@ -61,13 +65,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       _requestId = null;
       _requestContent = null;
       ref.invalidate(_provider);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Өтініш жіберілді')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: AppText('Өтініш жіберілді')));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Жіберілмеді. Қайта көріңіз.')),
+          const SnackBar(content: AppText('Жіберілмеді. Қайта көріңіз.')),
         );
       }
     } finally {
@@ -86,12 +89,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
+          AppText(
             'Қолдау қызметі',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
-          const Text(
+          const AppText(
             'Тек өз өтініштеріңіз көрсетіледі. Шұғыл жағдай үшін 112 батырмасын пайдаланыңыз.',
           ),
           const SizedBox(height: 20),
@@ -103,10 +106,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   controller: _subject,
                   enabled: !_sending,
                   maxLength: 255,
-                  decoration: const InputDecoration(labelText: 'Тақырып'),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Тақырыпты енгізіңіз'
-                      : null,
+                  decoration: InputDecoration(labelText: 'Тақырып')
+                      .localized(context),
+                  validator: localizedValidator(
+                    context,
+                    (value) => value == null || value.trim().isEmpty
+                        ? 'Тақырыпты енгізіңіз'
+                        : null,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -115,22 +122,26 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   minLines: 3,
                   maxLines: 6,
                   maxLength: 5000,
-                  decoration: const InputDecoration(labelText: 'Өтініш мәтіні'),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Өтініш мәтінін енгізіңіз'
-                      : null,
+                  decoration: InputDecoration(labelText: 'Өтініш мәтіні')
+                      .localized(context),
+                  validator: localizedValidator(
+                    context,
+                    (value) => value == null || value.trim().isEmpty
+                        ? 'Өтініш мәтінін енгізіңіз'
+                        : null,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _sending ? null : _send,
-                  icon: const Icon(Icons.send_outlined),
-                  label: Text(_sending ? 'Жіберілуде…' : 'Өтініш жіберу'),
+                  icon: const Icon(LucideIcons.send),
+                  label: AppText(_sending ? 'Жіберілуде…' : 'Өтініш жіберу'),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 28),
-          Text(
+          AppText(
             'Менің өтініштерім',
             style: Theme.of(context).textTheme.titleLarge,
           ),
@@ -141,27 +152,27 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => Column(
                   children: [
-                    const Text('Өтініштерді жүктеу мүмкін болмады'),
+                    const AppText('Өтініштерді жүктеу мүмкін болмады'),
                     TextButton(
                       onPressed: () => ref.invalidate(_provider),
-                      child: const Text('Қайта жүктеу'),
+                      child: const AppText('Қайта жүктеу'),
                     ),
                   ],
                 ),
                 data: (tickets) => Column(
                   children: [
                     if (tickets.isEmpty)
-                      const ListTile(title: Text('Өтініштер әлі жоқ')),
+                      const ListTile(title: AppText('Өтініштер әлі жоқ')),
                     for (final ticket in tickets)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
                           ticket['status'] == 'RESOLVED'
-                              ? Icons.check_circle_outline
-                              : Icons.pending_outlined,
+                              ? LucideIcons.circleCheck
+                              : LucideIcons.clock,
                         ),
-                        title: Text(ticket['subject'] as String),
-                        subtitle: Text(
+                        title: AppText(ticket['subject'] as String),
+                        subtitle: AppText(
                           '${ticket['body']}\n${ticket['status'] == 'RESOLVED' ? 'Шешілді' : 'Қаралуда'}',
                         ),
                         isThreeLine: true,

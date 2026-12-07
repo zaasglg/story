@@ -10,6 +10,7 @@ from backend.authorization.dependencies import require_permission
 from backend.authorization.permissions import Permission
 from backend.core.time import ensure_utc, utc_now
 from backend.identity.dependencies import CurrentUser
+from backend.operations.absences import absence_map, absence_on, absence_read
 from backend.operations.models import AttendanceRecord, WorkDay, WorkSchedule
 from backend.operations.routes import Session
 from backend.workforce.models import City
@@ -90,6 +91,9 @@ async def own_dashboard(
         state = "RECORDED"
     elif schedule:
         state = "SCHEDULED"
+    leave = absence_on(await absence_map(session, today, today, [actor.id]), actor.id, today)
+    if leave and not check_in:
+        state = leave.kind
     planned = None
     if schedule:
         start = datetime.combine(today, schedule.shift_start)
@@ -101,6 +105,9 @@ async def own_dashboard(
         "server_time": now.isoformat(),
         "work_date": today,
         "state": state,
+        "attendance_id": attendance.id if attendance else None,
+        "can_check_out": bool(attendance and attendance.check_in and not attendance.check_out),
+        "absence": absence_read(leave) if leave else None,
         "utc_offset_minutes": int(now.utcoffset().total_seconds() / 60),
         "check_in": ensure_utc(check_in).astimezone(now.tzinfo) if check_in else None,
         "check_out": ensure_utc(check_out).astimezone(now.tzinfo) if check_out else None,

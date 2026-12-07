@@ -103,6 +103,7 @@ async def test_admin_workflow_and_role_safe_projections(context: AppContext) -> 
     assert public.status_code == 200
     public_worker = next(item for item in public.json() if item["id"] == worker_id)
     assert set(public_worker) == {
+        "work_status",
         "id",
         "full_name",
         "role",

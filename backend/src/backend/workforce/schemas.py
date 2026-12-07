@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -57,6 +57,7 @@ class AssignmentRead(BaseModel):
 
 
 class WorkerPublicRead(BaseModel):
+    work_status: str | None = None
     position: str | None = None
 
     id: UUID
@@ -72,11 +73,45 @@ class WorkerBrigadeRead(WorkerPublicRead):
 
 
 class WorkerTeamRead(WorkerPublicRead):
+    valid_from: date | None = None
+    valid_until: date | None = None
     employee_id: str
     assignment: AssignmentRead | None
 
 
-class WorkerPrivateRead(WorkerTeamRead):
+class IdentityDetails(BaseModel):
+    birth_date: date | None = None
+    birth_place: str | None = Field(default=None, max_length=255)
+    gender: Literal["MALE", "FEMALE"] | None = None
+    iin: str | None = Field(default=None, pattern=r"^[0-9]{12}$")
+    citizenship: str | None = Field(default=None, max_length=128)
+    identity_document_type: Literal["PASSPORT", "ID_CARD", "RESIDENCE_PERMIT"] | None = None
+    document_series: str | None = Field(default=None, max_length=32)
+    document_issued_by: str | None = Field(default=None, max_length=255)
+    document_issue_date: date | None = None
+    document_expiry_date: date | None = None
+    registration_address: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def identity_dates(self) -> Self:
+        if self.birth_date and self.birth_date > date.today():
+            raise ValueError("Birth date must not be in the future")
+        if (
+            self.document_issue_date
+            and self.document_expiry_date
+            and self.document_expiry_date < self.document_issue_date
+        ):
+            raise ValueError("Document expiry must not precede issue date")
+        if (
+            self.birth_date
+            and self.document_issue_date
+            and self.document_issue_date < self.birth_date
+        ):
+            raise ValueError("Document issue date must not precede birth date")
+        return self
+
+
+class WorkerPrivateRead(WorkerTeamRead, IdentityDetails):
     city_id: UUID | None = None
     phone: str
     status: AccountStatus
@@ -84,20 +119,20 @@ class WorkerPrivateRead(WorkerTeamRead):
     passport_number: str | None
 
 
-class WorkerCreate(BaseModel):
+class WorkerCreate(IdentityDetails):
     position: str | None = Field(default=None, max_length=128)
 
     password: str | None = Field(default=None, min_length=8, max_length=128, repr=False)
     phone: str
     full_name: str = Field(min_length=1, max_length=255)
-    employee_id: str = Field(min_length=1, max_length=64)
+    employee_id: str | None = Field(default=None, min_length=1, max_length=64)
     city_id: UUID | None = None
     photo_url: str | None = Field(default=None, max_length=2048)
     hire_date: date | None = None
     passport_number: str | None = Field(default=None, min_length=3, max_length=64)
 
 
-class WorkerUpdate(BaseModel):
+class WorkerUpdate(IdentityDetails):
     position: str | None = Field(default=None, max_length=128)
 
     full_name: str | None = Field(default=None, min_length=1, max_length=255)

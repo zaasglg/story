@@ -194,6 +194,7 @@ class EmployeePrivateData(Base):
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
     )
+    identity_details_encrypted: Mapped[str | None] = mapped_column(Text)
     passport_encrypted: Mapped[str | None] = mapped_column(Text)
     salary_account_encrypted: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

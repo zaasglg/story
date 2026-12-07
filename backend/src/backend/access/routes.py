@@ -6,7 +6,6 @@ from decimal import Decimal
 from io import BytesIO
 from typing import Annotated, Literal
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 import qrcode
 from fastapi import APIRouter, Depends
@@ -20,18 +19,26 @@ from backend.access.rating import append_rating_event, reversed_event_ids
 from backend.audit.service import add_audit_event
 from backend.authorization.dependencies import require_permission
 from backend.authorization.permissions import Permission
+from backend.core.config import Settings
+from backend.core.crypto import PiiCipher
 from backend.core.errors import ApiError
 from backend.core.time import ensure_utc, utc_now
 from backend.equipment.models import EquipmentIssue, EquipmentItem
-from backend.identity.dependencies import CurrentUser, get_db_session
+from backend.identity.dependencies import CurrentUser, get_app_settings, get_db_session
 from backend.identity.models import AccountStatus, EmployeeProfile, User, UserRole
-from backend.workforce.models import City
-from backend.workforce.service import active_assignment, require_worker
+from backend.workforce.identity_details import read_identity
+from backend.workforce.models import City, EmployeePrivateData
+from backend.workforce.service import (
+    active_assignment,
+    active_work_authorization,
+    require_pass_owner,
+    require_worker,
+)
 
 router = APIRouter(tags=["access-rating"])
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 Manager = Annotated[CurrentUser, Depends(require_permission(Permission.ORGANIZATION_MANAGE))]
-Own = Annotated[CurrentUser, Depends(require_permission(Permission.WORKDAY_READ_OWN))]
+Own = Annotated[CurrentUser, Depends(require_permission(Permission.PASS_READ_OWN))]
 
 
 class AuthorizationCreate(BaseModel):
@@ -163,22 +170,11 @@ async def revoke(item_id: UUID, session: Session, actor: Manager) -> dict[str, s
 
 
 async def pass_details(session: AsyncSession, worker_id: UUID) -> dict:
-    worker = await require_worker(session, worker_id)
+    worker = await require_pass_owner(session, worker_id)
     profile = worker.profile
     assert profile is not None
     city = await session.get(City, profile.city_id) if profile.city_id else None
-    today = utc_now().astimezone(ZoneInfo(city.timezone if city else "Europe/Moscow")).date()
-    valid = await session.scalar(
-        select(WorkAuthorization)
-        .where(
-            WorkAuthorization.worker_user_id == worker_id,
-            WorkAuthorization.revoked_at.is_(None),
-            WorkAuthorization.valid_from <= today,
-            WorkAuthorization.valid_until >= today,
-        )
-        .order_by(WorkAuthorization.valid_until.desc(), WorkAuthorization.created_at.desc())
-        .limit(1)
-    )
+    valid = await active_work_authorization(session, worker)
     active = worker.status == AccountStatus.ACTIVE and valid is not None
     assignment = await active_assignment(session, worker_id)
     items = (
@@ -209,8 +205,16 @@ async def pass_details(session: AsyncSession, worker_id: UUID) -> dict:
 
 
 @router.get("/workers/me/pass")
-async def own_pass(session: Session, actor: Own) -> dict:
+async def own_pass(
+    session: Session, actor: Own, settings: Annotated[Settings, Depends(get_app_settings)]
+) -> dict:
     details = await pass_details(session, actor.id)
+    private = await session.scalar(
+        select(EmployeePrivateData).where(EmployeePrivateData.user_id == actor.id)
+    )
+    details["iin"] = read_identity(
+        private, PiiCipher(settings.pii_encryption_key.get_secret_value())
+    ).get("iin")
     token = secrets.token_urlsafe(32)
     expiry = utc_now() + timedelta(minutes=2)
     session.add(
@@ -225,7 +229,7 @@ async def own_pass(session: Session, actor: Own) -> dict:
     qrcode.make(token).save(png, format="PNG")
     return {
         **details,
-        "phone": (await require_worker(session, actor.id)).phone,
+        "phone": (await require_pass_owner(session, actor.id)).phone,
         "qr_payload": token,
         "qr_png_base64": base64.b64encode(png.getvalue()).decode(),
         "expires_at": expiry,

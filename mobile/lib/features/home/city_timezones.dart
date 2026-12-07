@@ -1,0 +1,23 @@
+/// IANA identifiers are saved unchanged; labels make the selection readable.
+const cityTimezones = {
+  'Europe/Kaliningrad': 'Калининград · UTC+02:00',
+  'Europe/Moscow': 'Москва · UTC+03:00',
+  'Europe/Samara': 'Самара · UTC+04:00',
+  'Asia/Yekaterinburg': 'Екатеринбург · UTC+05:00',
+  'Asia/Omsk': 'Омск · UTC+06:00',
+  'Asia/Novosibirsk': 'Новосибирск · UTC+07:00',
+  'Asia/Krasnoyarsk': 'Красноярск · UTC+07:00',
+  'Asia/Irkutsk': 'Иркутск · UTC+08:00',
+  'Asia/Yakutsk': 'Якутск · UTC+09:00',
+  'Asia/Vladivostok': 'Владивосток · UTC+10:00',
+  'Asia/Magadan': 'Магадан · UTC+11:00',
+  'Asia/Kamchatka': 'Камчатка · UTC+12:00',
+  'Asia/Almaty': 'Алматы · UTC+05:00',
+  'Asia/Qostanay': 'Костанай · UTC+05:00',
+  'Asia/Aqtobe': 'Актобе · UTC+05:00',
+  'Asia/Aqtau': 'Актау · UTC+05:00',
+  'Asia/Atyrau': 'Атырау · UTC+05:00',
+  'Asia/Oral': 'Уральск · UTC+05:00',
+  'Asia/Qyzylorda': 'Кызылорда · UTC+05:00',
+  'UTC': 'Всемирное время · UTC+00:00',
+};

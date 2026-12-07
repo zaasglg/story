@@ -12,6 +12,7 @@ from backend.audit.service import add_audit_event
 from backend.core.config import Settings
 from backend.core.time import ensure_utc, utc_now
 from backend.identity.models import AccountStatus, User
+from backend.operations.absences import absence_map, absence_on
 from backend.operations.models import (
     AttendanceRecord,
     AttendanceStatus,
@@ -61,6 +62,9 @@ async def reconcile_attendance(session: AsyncSession, settings: Settings) -> int
         user = await session.scalar(
             select(User).where(User.id == schedule.worker_user_id).with_for_update()
         )
+        absences = await absence_map(session, schedule.work_date, schedule.work_date, [user.id])
+        if absence_on(absences, user.id, schedule.work_date):
+            continue
         if user.archived_at is not None or user.status != AccountStatus.ACTIVE:
             continue
         city = await session.get(City, schedule.work_object.city_id)
