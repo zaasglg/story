@@ -30,7 +30,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "ALASH M-1917 API"
+    app_name: str = "Atlas Holding API"
     environment: Literal["development", "test", "production"] = "development"
     api_prefix: str = "/api/v1"
     database_url: str = "postgresql+asyncpg://m1917:m1917@postgres:5432/m1917"

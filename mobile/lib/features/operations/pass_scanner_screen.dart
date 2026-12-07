@@ -80,7 +80,7 @@ class _PassScannerScreenState extends ConsumerState<PassScannerScreen>
     final code = raw.trim();
     if (!RegExp(r'^[A-Za-z0-9_-]{20,128}$').hasMatch(code)) {
       setState(() {
-        _error = 'Это не код пропуска ALASH. Отсканируйте QR из раздела «Рұқсат» сотрудника.';
+        _error = 'Это не код пропуска Atlas Holding. Отсканируйте QR из раздела «Рұқсат» сотрудника.';
         _camera = false;
       });
       return;

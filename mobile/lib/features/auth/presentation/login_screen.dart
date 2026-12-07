@@ -203,7 +203,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(width: AppSpacing.md),
                             Text(
-                              'M—1917',
+                              'Atlas Holding',
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                           ],

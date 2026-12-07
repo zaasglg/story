@@ -1,4 +1,4 @@
-# ALASH | M-1917
+# Atlas Holding
 
 Workforce management platform with a Flutter mobile client and FastAPI backend. Implemented modules include phone and password authentication, explicit four-role RBAC, workers, five cities, brigades, objects, assignment history, and profile change approval.
 

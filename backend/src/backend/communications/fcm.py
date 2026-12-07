@@ -31,7 +31,7 @@ class FirebasePushProvider:
         message = messaging.Message(
             token=token,
             notification=messaging.Notification(
-                title="ALASH M-1917", body="Новое уведомление. Откройте приложение."
+                title="Atlas Holding", body="Новое уведомление. Откройте приложение."
             ),
             data={"notification_id": identity},
             android=messaging.AndroidConfig(

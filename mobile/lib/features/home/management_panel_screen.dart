@@ -298,7 +298,7 @@ class _ManagementPanelScreenState extends ConsumerState<ManagementPanelScreen> {
                                 dark: navyHeader,
                                 onOpenMenu: wide ? null : _showSections,
                                 title: !_isBoss && _selected == 0
-                                    ? 'ALASH GROUP'
+                                    ? 'Atlas Holding'
                                     : section.path ==
                                           '/admin/work-authorizations'
                                     ? 'Разрешения на работу'
@@ -717,7 +717,7 @@ class _ManagementDrawer extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Text(
-                'ALASH · M–1917',
+                'Atlas Holding',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -819,7 +819,7 @@ class _NavigationContent extends StatelessWidget {
       Padding(
         padding: EdgeInsets.all(24),
         child: AppText(
-          'M–1917  •  ішкі жүйе',
+          'Atlas Holding  •  ішкі жүйе',
           style: TextStyle(color: AppColors.navigationMuted, fontSize: 11),
         ),
       ),

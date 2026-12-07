@@ -1,4 +1,4 @@
-# ALASH | M-1917 — Architecture and Implementation Plan
+# Atlas Holding — Architecture and Implementation Plan
 
 > Status (2026-10-05): Phases 1 and 2 are implemented and verified. Authentication/RBAC, workers, the five configured cities, brigades, objects, assignment history, role-safe projections, profile change approval, Flutter worker/master screens, and Docker Compose are operational. Next: Phase 3 operations.
 

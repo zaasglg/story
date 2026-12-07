@@ -197,7 +197,7 @@ class _RoleHomeScreenState extends ConsumerState<RoleHomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ALASH GROUP',
+                        'Atlas Holding',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           color: AppColors.onNavigation,
                           fontWeight: FontWeight.w700,
@@ -780,7 +780,7 @@ class WebPanelNoticeScreen extends ConsumerWidget {
     final role = ref.watch(authControllerProvider).value?.role;
     return Scaffold(
       appBar: AppBar(
-        title: const AppText('ALASH | M-1917'),
+        title: const AppText('Atlas Holding'),
         actions: [
           IconButton(
             tooltip: tr(context, 'Шығу'),

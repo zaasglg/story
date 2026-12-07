@@ -181,7 +181,7 @@ class _FeedIntro extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Обновления, объявления и важные события ALASH GROUP.',
+          'Обновления, объявления и важные события Atlas Holding.',
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(color: AppColors.onSurfaceVariant),
         ),

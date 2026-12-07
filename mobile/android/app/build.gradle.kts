@@ -20,7 +20,7 @@ val signingFields = listOf("storeFile", "storePassword", "keyAlias", "keyPasswor
 val signingConfigured = signingFields.all { !releaseProperties.getProperty(it).isNullOrBlank() }
 val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 if (releaseRequested && (!signingConfigured || !rootProject.file(releaseProperties.getProperty("storeFile")).isFile)) {
-    throw GradleException("ALASH release requires android/key.properties and a valid upload keystore. Debug signing is not allowed. See key.properties.example.")
+    throw GradleException("Atlas Holding release requires android/key.properties and a valid upload keystore. Debug signing is not allowed. See key.properties.example.")
 }
 
 android {

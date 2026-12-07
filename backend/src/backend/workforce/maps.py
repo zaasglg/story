@@ -28,7 +28,7 @@ class AddressGeocoder:
         self.client = httpx.AsyncClient(
             base_url=settings.geocoding_url.rstrip("/"),
             timeout=10,
-            headers={"User-Agent": "ALASH-M1917/1.0 (kz.alash.m1917)", "Accept-Language": "ru"},
+            headers={"User-Agent": "Atlas-Holding/1.0 (kz.alash.m1917)", "Accept-Language": "ru"},
         )
         self.cache: OrderedDict[str, tuple[float, list[dict]]] = OrderedDict()
         self.last_request = 0.0

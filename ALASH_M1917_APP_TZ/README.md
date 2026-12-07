@@ -1,4 +1,4 @@
-# ALASH | M-1917 — Қызметкерлерді басқару жүйесі
+# Atlas Holding — Қызметкерлерді басқару жүйесі
 
 Мақсат: iOS/Android worker app + Boss/Admin web panel.
 

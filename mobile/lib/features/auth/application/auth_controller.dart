@@ -47,7 +47,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     final user = await _repository.login(
       phone: phone,
       password: password,
-      deviceName: 'ALASH Mobile',
+      deviceName: 'Atlas Holding Mobile',
     );
     ref.read(accountScopeProvider.notifier).reset();
     state = AsyncData(user);

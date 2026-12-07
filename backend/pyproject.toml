@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "ALASH M-1917 workforce management API"
+description = "Atlas Holding workforce management API"
 readme = "README.md"
 authors = [
     { name = "Erdaulet Toibekov", email = "n4msin@mail.ru" }

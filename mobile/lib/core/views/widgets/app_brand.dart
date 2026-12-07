@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/design_tokens.dart';
 import '../../localization/localized_widgets.dart';
 
-/// The architectural ALASH mark and wordmark shared by entry and workspace.
 class AppBrand extends StatelessWidget {
   const AppBrand({
     this.compact = false,
@@ -65,12 +64,12 @@ class AtlasBrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'ATLAS HOLDING',
-    child: CustomPaint(size: Size.square(size), painter: _AlashMark(color)),
+    child: CustomPaint(size: Size.square(size), painter: _AtlasMark(color)),
   );
 }
 
-class _AlashMark extends CustomPainter {
-  const _AlashMark(this.color);
+class _AtlasMark extends CustomPainter {
+  const _AtlasMark(this.color);
   final Color color;
 
   @override
@@ -97,5 +96,5 @@ class _AlashMark extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_AlashMark oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_AtlasMark oldDelegate) => oldDelegate.color != color;
 }

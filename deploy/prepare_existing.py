@@ -1,4 +1,4 @@
-"""Private backup/financial fingerprint for an existing ALASH service; database READ ONLY."""
+"""Private backup/financial fingerprint for an existing Atlas Holding service; database READ ONLY."""
 
 from __future__ import annotations
 

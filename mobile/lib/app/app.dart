@@ -53,7 +53,7 @@ class M1917App extends ConsumerWidget {
         } else {
           appMessengerKey.currentState?.showSnackBar(
             SnackBar(
-              content: const AppText('Новое уведомление ALASH'),
+              content: const AppText('Новое уведомление Atlas Holding'),
               action: SnackBarAction(
                 label: tr(context, 'Открыть'),
                 onPressed: inbox,
@@ -65,7 +65,7 @@ class M1917App extends ConsumerWidget {
     });
     return MaterialApp.router(
       scaffoldMessengerKey: appMessengerKey,
-      title: 'ALASH | M-1917',
+      title: 'Atlas Holding',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       builder: (context, child) {

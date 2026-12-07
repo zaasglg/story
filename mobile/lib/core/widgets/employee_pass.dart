@@ -238,7 +238,7 @@ class EmployeePass extends StatelessWidget {
                   _PassFact(
                     icon: LucideIcons.building2,
                     label: 'Компания',
-                    value: '${data['company_name'] ?? 'М-1917'}',
+                    value: '${data['company_name'] ?? 'Atlas Holding'}',
                   ),
                   _PassFact(
                     icon: LucideIcons.calendarDays,

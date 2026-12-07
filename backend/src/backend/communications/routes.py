@@ -145,7 +145,7 @@ async def posts(
         )
     ).all()
     return [
-        post_read(item, full_name or "ALASH", role, image_id is not None)
+        post_read(item, full_name or "Atlas Holding", role, image_id is not None)
         for item, full_name, role, image_id in rows
     ]
 

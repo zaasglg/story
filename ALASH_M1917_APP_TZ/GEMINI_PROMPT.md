@@ -1,6 +1,6 @@
 # GEMINI-ГЕ НЕГІЗГІ PROMPT
 
-Сен senior product architect, UX/UI designer және full-stack engineer ретінде ALASH | M-1917 жүйесін production-ready етіп жаса.
+Сен senior product architect, UX/UI designer және full-stack engineer ретінде Atlas Holding жүйесін production-ready етіп жаса.
 
 Құрастыр:
 1. iOS + Android worker app.
